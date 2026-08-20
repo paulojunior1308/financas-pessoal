@@ -1,0 +1,209 @@
+// Caixa — schema Prisma (Supabase / Postgres)
+// Conexão: DATABASE_URL = Session pooler URI (Project Settings → Database → Connection string)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ContextType {
+  pessoal
+  empresa
+
+  @@map("context_type")
+}
+
+enum ExpenseType {
+  fixa
+  variavel
+
+  @@map("expense_type")
+}
+
+enum PaymentMethod {
+  dinheiro
+  debito
+  cartao
+  pix
+  boleto
+
+  @@map("payment_method")
+}
+
+enum JobType {
+  projeto
+  hora_avulsa
+  recorrente
+
+  @@map("job_type")
+}
+
+enum JobStatus {
+  pago
+  parcial
+  pendente
+  ativo
+
+  @@map("job_status")
+}
+
+enum GoalStatus {
+  ativa
+  concluida
+  pausada
+
+  @@map("goal_status")
+}
+
+model Income {
+  id          String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String      @map("user_id") @db.Uuid
+  context     ContextType
+  description String
+  amount      Decimal     @db.Decimal(12, 2)
+  receivedAt  DateTime    @map("received_at") @db.Date
+  isRecurring Boolean     @default(false) @map("is_recurring")
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([userId, context, receivedAt], map: "idx_income_user_context")
+  @@map("income")
+}
+
+model Category {
+  id      String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId  String      @map("user_id") @db.Uuid
+  context ContextType
+  name    String
+  icon    String?
+
+  expenses Expense[]
+
+  @@index([userId, context], map: "idx_categories_user_context")
+  @@map("categories")
+}
+
+model CreditCard {
+  id          String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String      @map("user_id") @db.Uuid
+  context     ContextType
+  name        String
+  closingDay  Int         @map("closing_day")
+  dueDay      Int         @map("due_day")
+  limitAmount Decimal?    @map("limit_amount") @db.Decimal(12, 2)
+
+  expenses Expense[]
+
+  @@index([userId, context], map: "idx_credit_cards_user_context")
+  @@map("credit_cards")
+}
+
+model Expense {
+  id                 String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId             String        @map("user_id") @db.Uuid
+  context            ContextType
+  description        String
+  amount             Decimal       @db.Decimal(12, 2)
+  expenseDate        DateTime      @map("expense_date") @db.Date
+  type               ExpenseType
+  categoryId         String?       @map("category_id") @db.Uuid
+  paymentMethod      PaymentMethod @map("payment_method")
+  creditCardId       String?       @map("credit_card_id") @db.Uuid
+  installmentCurrent Int?          @map("installment_current")
+  installmentTotal   Int?          @map("installment_total")
+  installmentGroupId String?       @map("installment_group_id") @db.Uuid
+  isRecurring        Boolean       @default(false) @map("is_recurring")
+  payDay             Int?          @map("pay_day")
+  billingMonth       DateTime?     @map("billing_month") @db.Date
+  createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  category   Category?   @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  creditCard CreditCard? @relation(fields: [creditCardId], references: [id], onDelete: SetNull)
+
+  @@index([userId, context, expenseDate], map: "idx_expenses_user_context")
+  @@map("expenses")
+}
+
+model Client {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  name      String
+  contact   String?
+  startedAt DateTime @default(dbgenerated("CURRENT_DATE")) @map("started_at") @db.Date
+
+  jobs ClientJob[]
+
+  @@index([userId], map: "idx_clients_user")
+  @@map("clients")
+}
+
+model ClientJob {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId             String    @map("user_id") @db.Uuid
+  clientId           String    @map("client_id") @db.Uuid
+  title              String
+  type               JobType
+  amount             Decimal   @db.Decimal(12, 2)
+  status             JobStatus
+  installmentCurrent Int?      @map("installment_current")
+  installmentTotal   Int?      @map("installment_total")
+  startedAt          DateTime  @default(dbgenerated("CURRENT_DATE")) @map("started_at") @db.Date
+
+  client   Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  payments JobPayment[]
+
+  @@index([userId, clientId], map: "idx_client_jobs_user_client")
+  @@map("client_jobs")
+}
+
+model JobPayment {
+  id      String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  jobId   String     @map("job_id") @db.Uuid
+  amount  Decimal    @db.Decimal(12, 2)
+  paidAt  DateTime?  @map("paid_at") @db.Date
+  dueDate DateTime   @map("due_date") @db.Date
+  status  JobStatus
+
+  job ClientJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([jobId], map: "idx_job_payments_job")
+  @@map("job_payments")
+}
+
+model Goal {
+  id                   String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId               String      @map("user_id") @db.Uuid
+  context              ContextType
+  name                 String
+  targetAmount         Decimal     @map("target_amount") @db.Decimal(12, 2)
+  currentAmount        Decimal     @default(0) @map("current_amount") @db.Decimal(12, 2)
+  deadline             DateTime?   @db.Date
+  targetMonths         Int?        @map("target_months")
+  monthlyContribution  Decimal?    @map("monthly_contribution") @db.Decimal(12, 2)
+  status               GoalStatus  @default(ativa)
+  notes                String?
+  createdAt            DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  contributions GoalContribution[]
+
+  @@index([userId, context], map: "idx_goals_user_context")
+  @@map("goals")
+}
+
+model GoalContribution {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  goalId        String   @map("goal_id") @db.Uuid
+  amount        Decimal  @db.Decimal(12, 2)
+  contributedAt DateTime @default(dbgenerated("CURRENT_DATE")) @map("contributed_at") @db.Date
+  note          String?
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  goal Goal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@index([goalId], map: "idx_goal_contributions_goal")
+  @@map("goal_contributions")
+}

@@ -1,0 +1,34 @@
+/* Design tokens — Caixa brand book (caixa-brandbook.html) */
+:root {
+  --paper: #F3F4EF;
+  --paper-alt: #EAEBE3;
+  --ink: #16231F;
+  --ink-soft: #4A554F;
+  --ink-faint: #8A9089;
+  --line: #D8D9CE;
+  --line-strong: #C3C5B6;
+  --teal: #1B6E5C;
+  --teal-bg: #E2EEE9;
+  --indigo: #33408F;
+  --indigo-bg: #E4E5F2;
+  --rust: #B5462E;
+  --rust-bg: #F5E4DF;
+  --gold: #B6862C;
+  --gold-bg: #F3EAD5;
+  --card: #FFFFFF;
+  --radius: 6px;
+
+  --font-serif: 'IBM Plex Serif', serif;
+  --font-sans: 'IBM Plex Sans', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+}
+
+/* Cor de acento do contexto ativo — trocada em runtime pelo AppContext */
+:root[data-context='pessoal'] {
+  --accent: var(--teal);
+  --accent-bg: var(--teal-bg);
+}
+:root[data-context='empresa'] {
+  --accent: var(--indigo);
+  --accent-bg: var(--indigo-bg);
+}
