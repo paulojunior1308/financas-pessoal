@@ -7,8 +7,7 @@ assertBackendEnv();
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-// Service-role client: bypasses RLS, so every query in this backend MUST filter by
-// the authenticated user's id (set on req.userId by the auth middleware).
+// Service-role client: bypasses RLS. Queries are scoped by SHARED_USER_ID (req.userId).
 // `transport: ws` is required because Node 20 has no native WebSocket and the
 // supabase-js realtime client (unused here, but initialized unconditionally) needs one.
 export const supabaseAdmin = createClient(supabaseUrl, supabaseServiceRoleKey, {

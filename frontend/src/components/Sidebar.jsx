@@ -19,7 +19,7 @@ const NAV_EMPRESA = [
 ];
 
 export function Sidebar({ open, onClose }) {
-  const { context, setContext, signOut } = useApp();
+  const { context, setContext } = useApp();
   const items = context === 'pessoal' ? NAV_PESSOAL : NAV_EMPRESA;
 
   return (
@@ -58,11 +58,6 @@ export function Sidebar({ open, onClose }) {
           </NavLink>
         ))}
       </nav>
-      <div className="sidebar-footer">
-        <button type="button" className="btn secondary sidebar-signout" onClick={signOut}>
-          Sair
-        </button>
-      </div>
     </aside>
   );
 }
